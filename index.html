@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173d32">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="خزنتي">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>خزنتي الخاصة</title>
+<style>
+:root{--green:#173d32;--green2:#267451;--bg:#f3f6f4;--card:#fff;--ink:#18231e;--muted:#69766f;--line:#e2e9e4;--red:#b43b36}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;padding-bottom:28px}
+header{background:var(--green);color:#fff;padding:22px 18px 24px;border-radius:0 0 22px 22px}
+h1{font-size:24px;margin:0 0 5px}.sub{color:#d6e7de;font-size:13px}
+.wrap{max-width:720px;margin:auto;padding:14px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.stat{background:#ffffff18;border:1px solid #ffffff22;border-radius:13px;padding:12px}.stat small{display:block;color:#d6e7de;margin-bottom:5px}.stat strong{font-size:20px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+nav button,.btn{border:0;border-radius:11px;padding:12px 9px;font-size:14px;font-weight:650;background:#e4eee8;color:var(--green)}
+nav button.active,.primary{background:var(--green2);color:white}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;margin:10px 0;box-shadow:0 2px 8px #102b1a08}
+h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
+label{display:block;font-size:13px;font-weight:650;margin:11px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d8e1db;border-radius:10px;background:#fff;font-size:16px;color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+button{cursor:pointer}.wide{width:100%;margin-top:13px}.person{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.person:last-child{border:0}.person{cursor:pointer}.person:hover{background:#f7faf8}.report-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.report-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.report-stat{background:#edf3ef;border-radius:10px;padding:10px}.report-stat small{display:block;color:var(--muted);font-size:12px}.report-stat strong{display:block;margin-top:4px}.click-hint{font-size:11px;color:var(--muted);font-weight:400}.person b{display:block}.amount{font-weight:750;white-space:nowrap}.positive{color:var(--green2)}.negative{color:var(--red)}
+.pill{font-size:11px;padding:4px 8px;border-radius:20px;background:#edf3ef;color:#426052;margin-right:5px}
+.tx{padding:12px 0;border-bottom:1px solid var(--line)}.tx:last-child{border:0}.txhead{display:flex;justify-content:space-between;gap:8px}.tx small{color:var(--muted)}
+/* جدول تفاصيل التقرير بترتيب الأعمدة المطلوب */
+#reportTransactions{overflow-x:auto}
+.report-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:1.2;margin-top:5px}
+.report-table th,.report-table td{border:1px solid #d9e1dc;padding:5px 4px;text-align:right;vertical-align:top;overflow-wrap:anywhere}
+.report-table th{background:#edf3ef;font-weight:750}
+.report-table .money-cell{white-space:nowrap;font-weight:750}
+/* تنسيق مضغوط لتفاصيل التقارير لتظهر حركات أكثر في الشاشة والورق */
+#accountReport #reportTransactions .tx{padding:5px 0;line-height:1.2}
+#accountReport #reportTransactions .txhead{gap:5px;align-items:baseline}
+#accountReport #reportTransactions .txhead b{font-size:13px}
+#accountReport #reportTransactions .txhead strong{font-size:12px}
+#accountReport #reportTransactions .tx small{display:block;font-size:11px;line-height:1.2;margin-top:1px}
+#accountReport #reportTransactions .tx div[style*="margin-top"]{margin-top:1px!important;font-size:12px!important;line-height:1.15}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.secondary{background:#edf1ee;color:#33483c}.danger{background:#fae9e8;color:#9c302b}
+.empty{text-align:center;color:var(--muted);padding:22px 8px}
+.hidden{display:none!important}
+footer{max-width:720px;margin:12px auto;padding:0 14px;color:var(--muted);font-size:12px;line-height:1.7}
+@media(max-width:390px){nav{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}.report-stats{grid-template-columns:1fr}}
+@page{size:auto;margin:8mm}
+@media print{body{background:#fff;padding:0;color:#000;font-size:10px;line-height:1.15}header,nav,footer,.no-print{display:none!important}.wrap{max-width:none;padding:0}.tab{display:none!important}#accountReport{display:block!important}.card{border:0;box-shadow:none;padding:0;margin:0}#accountReport h2{font-size:14px;margin:0 0 5px}#accountReport #reportPeriod{font-size:9px;margin:2px 0 5px}#accountReport .report-stats{gap:4px}#accountReport .report-stat{padding:4px;border:1px solid #ccc;background:#fff}#accountReport .report-stat small{font-size:9px}#accountReport .report-stat strong{font-size:10px;margin-top:1px}#accountReport h2[style]{margin-top:7px!important;margin-bottom:3px}#accountReport #reportTransactions .tx{padding:2px 0;line-height:1.08;break-inside:avoid;page-break-inside:avoid}#accountReport .report-table{font-size:9px;line-height:1.05;margin-top:3px}#accountReport .report-table th,#accountReport .report-table td{padding:3px 3px;border:1px solid #999}#accountReport .report-table thead{display:table-header-group}#accountReport .report-table tr{break-inside:avoid;page-break-inside:avoid}#accountReport .report-table th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}#accountReport #reportTransactions .txhead{gap:4px}#accountReport #reportTransactions .txhead b{font-size:10px}#accountReport #reportTransactions .txhead strong{font-size:10px}#accountReport #reportTransactions .tx small{font-size:9px;line-height:1.08;margin-top:0}#accountReport #reportTransactions .tx div[style*="margin-top"]{margin-top:0!important;font-size:10px!important;line-height:1.05}}
+</style>
+</head>
+<body>
+<header><div class="wrap" style="padding:0"><h1>خزنتي الخاصة</h1><div class="sub">دفتر حساباتك اليومية — بالجنيه المصري</div>
+<div class="summary"><div class="stat"><small>رصيد الخزنة</small><strong id="cashTotal">0.00 ج.م</strong></div><div class="stat"><small>إجمالي الحسابات</small><strong id="peopleCount">0</strong></div></div></div></header>
+<main class="wrap">
+<nav>
+<button class="active" data-tab="dashboard">الرئيسية</button>
+<button data-tab="people">الأشخاص والحسابات</button>
+<button data-tab="add">تسجيل حركة</button>
+<button data-tab="history">كشف الحركات</button>
+<button data-tab="land">حساب الأرض</button>
+<button data-tab="backup">نسخ احتياطي</button>
+</nav>
+<section id="dashboard" class="tab">
+<div class="card"><h2>ملخص الحسابات</h2><div id="dashPeople" class="empty">لا توجد حسابات بعد. أضف أول حساب للبدء.</div></div>
+<div class="card"><h2>الخزنة الرئيسية</h2><p class="muted">هذا هو رصيد النقد المتاح معك. كل قبض يزيده، وكل صرف على أي حساب يخصم منه تلقائياً.</p><button class="btn secondary wide" onclick="openReport('cash')">عرض تقرير الخزنة الرئيسية</button></div>
+<div class="card"><h2>آخر الحركات</h2><div id="recent" class="empty">لا توجد حركات مسجلة.</div></div>
+</section>
+<section id="people" class="tab hidden">
+<div class="card"><h2>إضافة حساب شخص</h2>
+<label>اسم الشخص</label><input id="personName" placeholder="مثال: أحمد">
+<label>صلة القرابة / المجموعة</label><select id="personGroup"><option>إخواتي</option><option>أولاد عمي</option><option>أخرى</option></select>
+<button class="btn primary wide" id="addPerson">إضافة الحساب</button></div>
+<div class="card"><h2>الحسابات المسجلة</h2><div id="peopleList" class="empty">لا توجد حسابات.</div></div>
+</section>
+<section id="accountReport" class="tab hidden"><div class="card"><div class="report-head"><h2 id="reportTitle">تقرير الحساب</h2><div class="actions no-print" style="margin:0"><button class="btn primary" id="printReport">طباعة التقرير</button><button class="btn secondary" id="closeReport">رجوع</button></div></div><p class="muted" id="reportPeriod"></p><div class="report-stats"><div class="report-stat"><small>إجمالي القبض / الداخل</small><strong id="reportIn">0</strong></div><div class="report-stat"><small>إجمالي الصرف / الخارج</small><strong id="reportOut">0</strong></div><div class="report-stat"><small>الرصيد / الصافي</small><strong id="reportBalance">0</strong></div></div><h2 style="margin-top:18px">تفاصيل الحركات</h2><div id="reportTransactions" class="empty">لا توجد حركات لهذا الحساب.</div></div></section>
+<section id="add" class="tab hidden">
+<div class="card"><h2>تسجيل حركة مالية</h2>
+<label>نوع الحساب</label><select id="accountType"><option value="person">حساب شخص</option><option value="land">حساب الأرض</option><option value="cash">الخزنة الرئيسية</option></select>
+<div id="personChoose"><label>اختر الشخص</label><select id="personSelect"></select></div>
+<label>نوع الحركة</label><select id="txType"><option value="in">قبض — إضافة إلى الخزنة الرئيسية</option><option value="out">صرف — خصم من الخزنة الرئيسية</option></select>
+<div class="row"><div><label>المبلغ (جنيه)</label><input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></div><div><label>التاريخ</label><input id="date" type="date"></div></div>
+<label>البيان / سبب الحركة</label><input id="note" placeholder="مثال: دفعة من الحساب أو مصروف أرض">
+<button class="btn primary wide" id="saveTx">حفظ الحركة</button><p class="muted">مهم: أي حركة قبض تُضاف تلقائياً إلى رصيد الخزنة الرئيسية، وأي حركة صرف تُخصم منها تلقائياً، مع تسجيل الحركة أيضاً في الحساب الذي اخترته.</p>
+</div></section>
+<section id="history" class="tab hidden">
+<div class="card"><h2>كشف الحركات</h2><label>تصفية حسب الحساب</label><select id="filter"><option value="all">كل الحركات</option><option value="land">الأرض</option><option value="cash">الخزنة الرئيسية</option></select><div id="historyList" class="empty">لا توجد حركات.</div></div>
+</section>
+<section id="land" class="tab hidden">
+<div class="card"><h2>حساب الأرض</h2><p class="muted">سجل مصروفات الأرض وإيراداتها ودفعاتها في حساب مستقل.</p>
+<div class="summary" style="margin:0"><div class="stat" style="background:#edf3ef;border:0"><small style="color:#52665a">إجمالي الداخل</small><strong style="color:#173d32" id="landIn">0</strong></div><div class="stat" style="background:#edf3ef;border:0"><small style="color:#52665a">إجمالي الخارج</small><strong style="color:#173d32" id="landOut">0</strong></div></div>
+<div style="margin-top:12px"><b>صافي حركة الأرض: </b><strong id="landNet">0 ج.م</strong></div><div id="landHistory" style="margin-top:10px" class="empty">لا توجد حركات للأرض.</div>
+</div></section>
+<section id="backup" class="tab hidden">
+<div class="card"><h2>حفظ واستعادة البيانات</h2><p class="muted">بياناتك محفوظة على هذا المتصفح في هذا الجهاز. صدّر نسخة احتياطية بانتظام، خاصة قبل تغيير الهاتف أو المتصفح.</p>
+<button class="btn primary wide" id="export">تنزيل نسخة احتياطية</button>
+<label>استعادة نسخة محفوظة (JSON)</label><input type="file" id="importFile" accept=".json,application/json">
+<button class="btn danger wide" id="clear">مسح جميع البيانات</button></div>
+</section>
+</main>
+<footer>تنبيه: هذا دفتر حسابات شخصي وليس تطبيقاً بنكياً. لا يحسب الأرصدة القانونية أو يثبت الديون تلقائياً؛ راجع كل حركة واحتفظ بنسخة احتياطية. لا تشارك ملف النسخة الاحتياطية مع غيرك.</footer>
+<script>
+const KEY='my_private_treasury_v1';
+let db={people:[],tx:[]};
+try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
+const $=id=>document.getElementById(id);
+const money=n=>Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م';
+const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const balance=key=>db.tx.filter(t=>t.account===key).reduce((s,t)=>s+(t.type==='in'?1:-1)*Number(t.amount),0);
+// رصيد الخزنة الرئيسية يتأثر بكل حركة قبض أو صرف، مهما كان الحساب المرتبط بها.
+const cashBalance=()=>db.tx.reduce((s,t)=>s+(t.type==='in'?1:-1)*Number(t.amount),0);
+function label(t){return t.account==='land'?'الأرض':t.account==='cash'?'الخزنة الرئيسية':(db.people.find(p=>p.id===t.account)?.name||'حساب محذوف')}
+function accountDetails(t){if(t.account==='land')return 'حساب الأرض';if(t.account==='cash')return 'الخزنة الرئيسية';const p=db.people.find(x=>x.id===t.account);return p?`حساب ${p.name}`:'حساب محذوف';}
+let reportAccount=null;
+function showTab(tab){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==tab));}
+function openReport(key){reportAccount=key;const txs=[...db.tx].filter(t=>key==='cash'||t.account===key).sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created);const title=key==='land'?'حساب الأرض':key==='cash'?'الخزنة الرئيسية':(db.people.find(p=>p.id===key)?.name||'حساب');const incoming=txs.filter(t=>t.type==='in').reduce((n,t)=>n+Number(t.amount),0);const outgoing=txs.filter(t=>t.type==='out').reduce((n,t)=>n+Number(t.amount),0);$('reportTitle').textContent='تقرير حساب: '+title;$('reportPeriod').textContent=txs.length?'عدد الحركات: '+txs.length+' — من '+txs[0].date+' إلى '+txs[txs.length-1].date:'لا توجد حركات مسجلة لهذا الحساب.';$('reportIn').textContent=money(incoming);$('reportOut').textContent=money(outgoing);$('reportBalance').textContent=money(incoming-outgoing);$('reportTransactions').innerHTML=txs.length?`<table class="report-table"><colgroup><col style="width:13%"><col style="width:19%"><col style="width:22%"><col style="width:30%"><col style="width:16%"></colgroup><thead><tr><th>نوع الحركة</th><th>التاريخ</th><th>اسم الحساب</th><th>بيان الحركة</th><th>المبلغ</th></tr></thead><tbody>${txs.map(t=>`<tr><td>${t.type==='in'?'قبض':'صرف'}</td><td>${esc(t.date)}</td><td>${esc(accountDetails(t))}</td><td>${esc(t.note||'—')}</td><td class="money-cell ${t.type==='in'?'positive':'negative'}">${money(t.amount)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">لا توجد حركات لهذا الحساب.</div>';showTab('accountReport');}
+function render(){
+ $('cashTotal').textContent=money(cashBalance());$('peopleCount').textContent=db.people.length;
+ $('personSelect').innerHTML=db.people.map(p=>`<option value="${p.id}">${esc(p.name)} — ${esc(p.group)}</option>`).join('');
+ $('personChoose').classList.toggle('hidden',$('accountType').value!=='person');
+ const phtml=db.people.map(p=>`<div class="person" role="button" tabindex="0" data-report="${p.id}"><div><b>${esc(p.name)}</b><small class="muted">${esc(p.group)} <span class="click-hint">— اضغط لعرض التقرير</span></small></div><div class="amount ${balance(p.id)>=0?'positive':'negative'}">${money(balance(p.id))}</div></div>`).join('');
+ $('peopleList').innerHTML=phtml||'<div class="empty">لا توجد حسابات.</div>';
+ $('dashPeople').innerHTML=phtml||'<div class="empty">لا توجد حسابات بعد. أضف أول حساب للبدء.</div>';
+ const recent=[...db.tx].sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created).slice(0,5);
+ $('recent').innerHTML=recent.map(txHTML).join('')||'<div class="empty">لا توجد حركات مسجلة.</div>';
+ $('historyList').innerHTML=[...db.tx].sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created).map(txHTML).join('')||'<div class="empty">لا توجد حركات.</div>';
+ const land=db.tx.filter(t=>t.account==='land'),ins=land.filter(t=>t.type==='in').reduce((s,t)=>s+ +t.amount,0),outs=land.filter(t=>t.type==='out').reduce((s,t)=>s+ +t.amount,0);
+ $('landIn').textContent=money(ins);$('landOut').textContent=money(outs);$('landNet').textContent=money(ins-outs);
+ $('landHistory').innerHTML=`<button class="btn secondary wide no-print" onclick="openReport('land')">عرض تقرير حساب الأرض</button>`+([...land].sort((a,b)=>b.date.localeCompare(a.date)).map(txHTML).join('')||'<div class="empty">لا توجد حركات للأرض.</div>');
+}
+function txHTML(t){return `<div class="tx"><div class="txhead"><b>${esc(label(t))} <span class="pill">${t.type==='in'?'قبض':'صرف'}</span></b><strong class="${t.type==='in'?'positive':'negative'}">${t.type==='in'?'+':'−'} ${money(t.amount)}</strong></div><small>${esc(t.date)} — ${esc(t.note||'بدون بيان')}</small></div>`}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+document.addEventListener('click',e=>{const item=e.target.closest('[data-report]');if(item)openReport(item.dataset.report);});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-report]')){e.preventDefault();openReport(e.target.dataset.report);}});
+$('printReport').onclick=()=>window.print();$('closeReport').onclick=()=>showTab('people');
+$('addPerson').onclick=()=>{let name=$('personName').value.trim();if(!name)return alert('اكتب اسم الشخص أولاً.');if(db.people.some(p=>p.name===name&&p.group===$('personGroup').value))return alert('هذا الحساب موجود بالفعل.');db.people.push({id:'p'+Date.now()+Math.random().toString(16).slice(2),name,group:$('personGroup').value});$('personName').value='';save();render();alert('تمت إضافة الحساب.');};
+$('accountType').onchange=()=>render();
+$('date').value=new Date().toISOString().slice(0,10);
+$('saveTx').onclick=()=>{let amt=Number($('amount').value);if(!amt||amt<=0)return alert('أدخل مبلغاً صحيحاً.');let kind=$('accountType').value,account=kind==='person'?$('personSelect').value:kind;if(kind==='person'&&!account)return alert('أضف حساب شخص أولاً.');db.tx.push({id:'t'+Date.now(),account,type:$('txType').value,amount:amt,date:$('date').value||new Date().toISOString().slice(0,10),note:$('note').value.trim(),created:Date.now()});save();$('amount').value='';$('note').value='';render();alert('تم حفظ الحركة.');};
+$('filter').onchange=()=>{$('historyList').innerHTML=[...db.tx].filter(t=>$('filter').value==='all'||($('filter').value==='cash'?true:t.account===$('filter').value)).sort((a,b)=>b.date.localeCompare(a.date)).map(txHTML).join('')||'<div class="empty">لا توجد حركات مطابقة.</div>'};
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='نسخة-خزنتي-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url)};
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.people)||!Array.isArray(d.tx))throw Error();if(confirm('سيتم استبدال البيانات الحالية بالنسخة المختارة. هل تريد المتابعة؟')){db=d;save();render();alert('تمت استعادة النسخة.')}}catch(err){alert('ملف النسخة غير صالح.')}e.target.value=''};
+$('clear').onclick=()=>{if(confirm('تحذير: سيتم حذف كل الحسابات والحركات من هذا الجهاز. هل أنت متأكد؟')){if(confirm('تأكيد أخير: هل أنشأت نسخة احتياطية؟')){db={people:[],tx:[]};save();render();}}};
+render();
+</script>
+<script>if (location.protocol === "https:" || location.hostname === "localhost") { if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); } }</script>
+</body></html>
