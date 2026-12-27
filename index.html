@@ -136,13 +136,33 @@ function txHTML(t){return `<div class="tx"><div class="txhead"><b>${esc(label(t)
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 document.addEventListener('click',e=>{const item=e.target.closest('[data-report]');if(item)openReport(item.dataset.report);});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-report]')){e.preventDefault();openReport(e.target.dataset.report);}});
-$('printReport').onclick=()=>window.print();$('closeReport').onclick=()=>showTab('people');
+function printReportInSeparateWindow(){
+ const report=$('accountReport');
+ if(!report){alert('افتح التقرير أولاً ثم حاول الطباعة.');return;}
+ const w=window.open('','_blank');
+ if(!w){alert('لم يتم فتح نافذة التقرير. افتح الموقع من Safari العادي ثم حاول مرة أخرى.');return;}
+ const styles=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+ const doc='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc($('reportTitle').textContent)+'</title><style>'+styles+'\nbody{background:#fff;padding:12px;color:#000}.wrap{max-width:none;padding:0}.card{border:0;box-shadow:none;padding:0;margin:0}.no-print{display:none!important}@page{margin:8mm}</style></head><body><main class="wrap">'+report.outerHTML+'</main></body></html>';
+ w.addEventListener('load',()=>setTimeout(()=>{try{w.focus();w.print();}catch(e){alert('تعذر فتح الطباعة. يمكنك استخدام مشاركة التقرير.');}},700),{once:true});
+ w.document.open();w.document.write(doc);w.document.close();
+}
+$('printReport').onclick=printReportInSeparateWindow;$('closeReport').onclick=()=>showTab('people');
 $('addPerson').onclick=()=>{let name=$('personName').value.trim();if(!name)return alert('اكتب اسم الشخص أولاً.');if(db.people.some(p=>p.name===name&&p.group===$('personGroup').value))return alert('هذا الحساب موجود بالفعل.');db.people.push({id:'p'+Date.now()+Math.random().toString(16).slice(2),name,group:$('personGroup').value});$('personName').value='';save();render();alert('تمت إضافة الحساب.');};
 $('accountType').onchange=()=>render();
 $('date').value=new Date().toISOString().slice(0,10);
 $('saveTx').onclick=()=>{let amt=Number($('amount').value);if(!amt||amt<=0)return alert('أدخل مبلغاً صحيحاً.');let kind=$('accountType').value,account=kind==='person'?$('personSelect').value:kind;if(kind==='person'&&!account)return alert('أضف حساب شخص أولاً.');db.tx.push({id:'t'+Date.now(),account,type:$('txType').value,amount:amt,date:$('date').value||new Date().toISOString().slice(0,10),note:$('note').value.trim(),created:Date.now()});save();$('amount').value='';$('note').value='';render();alert('تم حفظ الحركة.');};
 $('filter').onchange=()=>{$('historyList').innerHTML=[...db.tx].filter(t=>$('filter').value==='all'||($('filter').value==='cash'?true:t.account===$('filter').value)).sort((a,b)=>b.date.localeCompare(a.date)).map(txHTML).join('')||'<div class="empty">لا توجد حركات مطابقة.</div>'};
-$('export').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='نسخة-خزنتي-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url)};
+$('export').onclick=async()=>{
+ const filename='نسخة-خزنتي-'+new Date().toISOString().slice(0,10)+'.json';
+ const file=new File([JSON.stringify(db,null,2)],filename,{type:'application/json'});
+ if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:'نسخة احتياطية من خزنتي',text:'احفظ النسخة الاحتياطية في تطبيق الملفات.'});return;}
+  catch(err){if(err&&err.name==='AbortError')return;}
+ }
+ const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},60000);
+};
 $('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.people)||!Array.isArray(d.tx))throw Error();if(confirm('سيتم استبدال البيانات الحالية بالنسخة المختارة. هل تريد المتابعة؟')){db=d;save();render();alert('تمت استعادة النسخة.')}}catch(err){alert('ملف النسخة غير صالح.')}e.target.value=''};
 $('clear').onclick=()=>{if(confirm('تحذير: سيتم حذف كل الحسابات والحركات من هذا الجهاز. هل أنت متأكد؟')){if(confirm('تأكيد أخير: هل أنشأت نسخة احتياطية؟')){db={people:[],tx:[]};save();render();}}};
 render();
