@@ -57,12 +57,13 @@ footer{max-width:720px;margin:12px auto;padding:0 14px;color:var(--muted);font-s
 #loginGate label{display:block;margin:14px 0 6px;font-weight:600}#loginGate input{width:100%;padding:13px;border:1px solid #d5dfd8;border-radius:10px;font-size:16px;direction:ltr;text-align:left}
 #loginGate button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:10px;background:#173d32;color:#fff;font-size:16px;font-weight:700}
 #loginError{color:#b43b36!important;min-height:20px}
+#logoutBtn{margin-top:12px;padding:9px 14px;border:1px solid #ffffff66;border-radius:9px;background:#ffffff18;color:#fff;font-size:13px;font-weight:700}
 
 </style>
 </head>
 <body>
 <header><div class="wrap" style="padding:0"><h1>خزنتي الخاصة</h1><div class="sub">دفتر حساباتك اليومية — بالجنيه المصري</div>
-<div class="summary"><div class="stat"><small>رصيد الخزنة</small><strong id="cashTotal">0.00 ج.م</strong></div><div class="stat"><small>إجمالي الحسابات</small><strong id="peopleCount">0</strong></div></div></div></header>
+<div class="summary"><div class="stat"><small>رصيد الخزنة</small><strong id="cashTotal">0.00 ج.م</strong></div><div class="stat"><small>إجمالي الحسابات</small><strong id="peopleCount">0</strong></div></div><button id="logoutBtn" type="button">تسجيل الخروج</button></div></header>
 <div id="loginGate" aria-modal="true" role="dialog">
  <div class="login-card">
   <h2>خزنتي الخاصة</h2>
@@ -142,6 +143,11 @@ async function passwordHash(password,salt){const key=await crypto.subtle.importK
 async function makeAuth(username,password){const salt=crypto.getRandomValues(new Uint8Array(16));const hash=await passwordHash(password,salt);return {version:1,username,salt:bytesToB64(salt),hash:bytesToB64(hash),iterations:210000};}
 function showLogin(){const gate=$('loginGate');if(!gate)return;gate.style.display='flex';$('loginError').textContent='';if(authConfig){loginMode='login';$('loginIntro').textContent='أدخل اسم المستخدم وكلمة المرور لفتح البرنامج.';$('loginFields').classList.remove('hidden');$('setupFields').classList.add('hidden');$('loginSubmit').textContent='دخول';}else{loginMode='setup';$('loginIntro').textContent='أنشئ اسم المستخدم وكلمة المرور لأول مرة. احتفظ بهما، وستحتاج إليهما عند نقل النسخة الاحتياطية إلى جهاز آخر.';$('setupFields').classList.remove('hidden');$('loginFields').classList.add('hidden');$('loginSubmit').textContent='حفظ بيانات الدخول';}}
 function hideLogin(){ $('loginGate').style.display='none'; }
+function logout(){
+ $('loginUsername').value='';$('loginPassword').value='';
+ $('newUsername').value='';$('newPassword').value='';$('confirmPassword').value='';
+ showTab('dashboard');showLogin();
+}
 async function submitLogin(){const btn=$('loginSubmit');btn.disabled=true;try{if(loginMode==='setup'){const username=$('newUsername').value.trim(),password=$('newPassword').value,confirm=$('confirmPassword').value;if(!username||username.length<3)throw Error('اسم المستخدم يجب ألا يقل عن 3 أحرف.');if(password.length<6)throw Error('كلمة المرور يجب ألا تقل عن 6 أحرف.');if(password!==confirm)throw Error('كلمتا المرور غير متطابقتين.');authConfig=await makeAuth(username,password);localStorage.setItem(AUTH_KEY,JSON.stringify(authConfig));hideLogin();}else{const username=$('loginUsername').value.trim(),password=$('loginPassword').value;if(!authConfig||username!==authConfig.username)throw Error('اسم المستخدم أو كلمة المرور غير صحيحة.');const hash=await passwordHash(password,b64ToBytes(authConfig.salt));const expected=b64ToBytes(authConfig.hash);let diff=hash.length^expected.length;for(let i=0;i<Math.min(hash.length,expected.length);i++)diff|=hash[i]^expected[i];if(diff)throw Error('اسم المستخدم أو كلمة المرور غير صحيحة.');hideLogin();$('loginPassword').value='';}}catch(e){$('loginError').textContent=e.message||'تعذر إتمام تسجيل الدخول.';}finally{btn.disabled=false;}}
 const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م';
@@ -206,6 +212,7 @@ $('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let 
 $('clear').onclick=()=>{if(confirm('تحذير: سيتم حذف كل الحسابات والحركات من هذا الجهاز. هل أنت متأكد؟')){if(confirm('تأكيد أخير: هل أنشأت نسخة احتياطية؟')){db={people:[],tx:[]};save();render();}}};
 render();
 $('loginSubmit').addEventListener('click',submitLogin);
+$('logoutBtn').addEventListener('click',logout);
 ['newUsername','newPassword','confirmPassword','loginUsername','loginPassword'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')submitLogin();}));
 showLogin();
 </script>
