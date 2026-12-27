@@ -29,7 +29,7 @@ input,select,textarea{width:100%;padding:12px;border:1px solid #d8e1db;border-ra
 button{cursor:pointer}.wide{width:100%;margin-top:13px}.person{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
 .person:last-child{border:0}.person{cursor:pointer}.person:hover{background:#f7faf8}.report-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.report-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.report-stat{background:#edf3ef;border-radius:10px;padding:10px}.report-stat small{display:block;color:var(--muted);font-size:12px}.report-stat strong{display:block;margin-top:4px}.click-hint{font-size:11px;color:var(--muted);font-weight:400}.person b{display:block}.amount{font-weight:750;white-space:nowrap}.positive{color:var(--green2)}.negative{color:var(--red)}
 .pill{font-size:11px;padding:4px 8px;border-radius:20px;background:#edf3ef;color:#426052;margin-right:5px}
-.tx{padding:12px 0;border-bottom:1px solid var(--line)}.tx:last-child{border:0}.txhead{display:flex;justify-content:space-between;gap:8px}.tx small{color:var(--muted)}
+.tx{padding:12px 0;border-bottom:1px solid var(--line)}.tx:last-child{border:0}.txhead{display:flex;justify-content:space-between;gap:8px;align-items:center}.tx small{color:var(--muted)}.tx-main{min-width:0;flex:1}.edit-tx-btn{border:0;border-radius:9px;background:#edf3ef;color:#173d32;padding:8px 10px;font-size:15px;font-weight:700;flex-shrink:0}.modal-overlay{position:fixed;inset:0;z-index:9000;background:#0008;display:none;align-items:center;justify-content:center;padding:16px}.modal-card{background:#fff;width:min(100%,480px);max-height:90vh;overflow:auto;border-radius:16px;padding:18px;box-shadow:0 12px 40px #0004}.modal-actions{display:flex;gap:8px;margin-top:16px}.modal-actions button{flex:1}
 /* جدول تفاصيل التقرير بترتيب الأعمدة المطلوب */
 #reportTransactions{overflow-x:auto}
 .report-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:1.2;margin-top:5px}
@@ -128,6 +128,17 @@ footer{max-width:720px;margin:12px auto;padding:0 14px;color:var(--muted);font-s
 <button class="btn danger wide" id="clear">مسح جميع البيانات</button></div>
 </section>
 </main>
+<div id="editTxModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="editTxTitle">
+ <div class="modal-card">
+  <h2 id="editTxTitle">تعديل الحركة</h2>
+  <label for="editTxType">نوع الحركة</label><select id="editTxType"><option value="in">قبض</option><option value="out">صرف</option></select>
+  <label for="editTxAccount">الحساب</label><select id="editTxAccount"></select>
+  <label for="editTxAmount">المبلغ</label><input id="editTxAmount" type="number" min="0.01" step="0.01" inputmode="decimal">
+  <label for="editTxDate">تاريخ الحركة</label><input id="editTxDate" type="date">
+  <label for="editTxNote">بيان الحركة</label><textarea id="editTxNote" rows="3"></textarea>
+  <div class="modal-actions"><button class="btn primary" id="saveEditTx" type="button">حفظ التعديل</button><button class="btn secondary" id="cancelEditTx" type="button">إلغاء</button></div>
+ </div>
+</div>
 <footer>تنبيه: هذا دفتر حسابات شخصي وليس تطبيقاً بنكياً. لا يحسب الأرصدة القانونية أو يثبت الديون تلقائياً؛ راجع كل حركة واحتفظ بنسخة احتياطية. لا تشارك ملف النسخة الاحتياطية مع غيرك.</footer>
 <script>
 const KEY='my_private_treasury_v1';
@@ -158,7 +169,7 @@ const balance=key=>db.tx.filter(t=>t.account===key).reduce((s,t)=>s+(t.type==='i
 const cashBalance=()=>db.tx.reduce((s,t)=>s+(t.type==='in'?1:-1)*Number(t.amount),0);
 function label(t){return t.account==='land'?'الأرض':t.account==='cash'?'الخزنة الرئيسية':(db.people.find(p=>p.id===t.account)?.name||'حساب محذوف')}
 function accountDetails(t){if(t.account==='land')return 'حساب الأرض';if(t.account==='cash')return 'الخزنة الرئيسية';const p=db.people.find(x=>x.id===t.account);return p?`حساب ${p.name}`:'حساب محذوف';}
-let reportAccount=null;
+let reportAccount=null, editingTxId=null;
 function showTab(tab){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==tab));}
 function openReport(key){reportAccount=key;const txs=[...db.tx].filter(t=>key==='cash'||t.account===key).sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created);const title=key==='land'?'حساب الأرض':key==='cash'?'الخزنة الرئيسية':(db.people.find(p=>p.id===key)?.name||'حساب');const incoming=txs.filter(t=>t.type==='in').reduce((n,t)=>n+Number(t.amount),0);const outgoing=txs.filter(t=>t.type==='out').reduce((n,t)=>n+Number(t.amount),0);$('reportTitle').textContent='تقرير حساب: '+title;$('reportPeriod').textContent=txs.length?'عدد الحركات: '+txs.length+' — من '+txs[0].date+' إلى '+txs[txs.length-1].date:'لا توجد حركات مسجلة لهذا الحساب.';$('reportIn').textContent=money(incoming);$('reportOut').textContent=money(outgoing);$('reportBalance').textContent=money(incoming-outgoing);$('reportTransactions').innerHTML=txs.length?`<table class="report-table"><colgroup><col style="width:13%"><col style="width:19%"><col style="width:22%"><col style="width:30%"><col style="width:16%"></colgroup><thead><tr><th>نوع الحركة</th><th>التاريخ</th><th>اسم الحساب</th><th>بيان الحركة</th><th>المبلغ</th></tr></thead><tbody>${txs.map(t=>`<tr><td>${t.type==='in'?'قبض':'صرف'}</td><td>${esc(t.date)}</td><td>${esc(accountDetails(t))}</td><td>${esc(t.note||'—')}</td><td class="money-cell ${t.type==='in'?'positive':'negative'}">${money(t.amount)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">لا توجد حركات لهذا الحساب.</div>';showTab('accountReport');}
 function render(){
@@ -170,14 +181,19 @@ function render(){
  $('dashPeople').innerHTML=phtml||'<div class="empty">لا توجد حسابات بعد. أضف أول حساب للبدء.</div>';
  const recent=[...db.tx].sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created).slice(0,5);
  $('recent').innerHTML=recent.map(txHTML).join('')||'<div class="empty">لا توجد حركات مسجلة.</div>';
- $('historyList').innerHTML=[...db.tx].sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created).map(txHTML).join('')||'<div class="empty">لا توجد حركات.</div>';
+ renderHistory();
  const land=db.tx.filter(t=>t.account==='land'),ins=land.filter(t=>t.type==='in').reduce((s,t)=>s+ +t.amount,0),outs=land.filter(t=>t.type==='out').reduce((s,t)=>s+ +t.amount,0);
  $('landIn').textContent=money(ins);$('landOut').textContent=money(outs);$('landNet').textContent=money(ins-outs);
  $('landHistory').innerHTML=`<button class="btn secondary wide no-print" onclick="openReport('land')">عرض تقرير حساب الأرض</button>`+([...land].sort((a,b)=>b.date.localeCompare(a.date)).map(txHTML).join('')||'<div class="empty">لا توجد حركات للأرض.</div>');
 }
-function txHTML(t){return `<div class="tx"><div class="txhead"><b>${esc(label(t))} <span class="pill">${t.type==='in'?'قبض':'صرف'}</span></b><strong class="${t.type==='in'?'positive':'negative'}">${t.type==='in'?'+':'−'} ${money(t.amount)}</strong></div><small>${esc(t.date)} — ${esc(t.note||'بدون بيان')}</small></div>`}
+function txHTML(t,allowEdit=false){return `<div class="tx"><div class="txhead"><div class="tx-main"><b>${esc(label(t))} <span class="pill">${t.type==='in'?'قبض':'صرف'}</span></b><strong class="${t.type==='in'?'positive':'negative'}">${t.type==='in'?'+':'−'} ${money(t.amount)}</strong><br><small>${esc(t.date)} — ${esc(t.note||'بدون بيان')}</small></div>${allowEdit?`<button type="button" class="edit-tx-btn" data-edit-tx="${esc(t.id)}" aria-label="تعديل الحركة" title="تعديل الحركة">✏️</button>`:''}</div></div>`}
+function renderHistory(){const f=$('filter').value;const list=[...db.tx].filter(t=>f==='all'||(f==='cash'?true:t.account===f)).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0));$('historyList').innerHTML=list.map(t=>txHTML(t,true)).join('')||'<div class="empty">لا توجد حركات مطابقة.</div>';}
+function openEditTx(id){const t=db.tx.find(x=>String(x.id)===String(id));if(!t)return alert('لم يتم العثور على الحركة.');editingTxId=t.id;$('editTxType').value=t.type;$('editTxAmount').value=t.amount;$('editTxDate').value=t.date;$('editTxNote').value=t.note||'';const options=[{id:'land',name:'الأرض'},{id:'cash',name:'الخزنة الرئيسية'},...db.people.map(p=>({id:p.id,name:p.name}))];$('editTxAccount').innerHTML=options.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('');$('editTxAccount').value=t.account;$('editTxModal').style.display='flex';}
+function closeEditTx(){$('editTxModal').style.display='none';editingTxId=null;}
+function saveEditedTx(){const t=db.tx.find(x=>String(x.id)===String(editingTxId));if(!t)return alert('لم يتم العثور على الحركة.');const amount=Number($('editTxAmount').value),date=$('editTxDate').value;if(!Number.isFinite(amount)||amount<=0)return alert('أدخل مبلغاً صحيحاً أكبر من صفر.');if(!date)return alert('اختر تاريخ الحركة.');t.type=$('editTxType').value;t.account=$('editTxAccount').value;t.amount=amount;t.date=date;t.note=$('editTxNote').value.trim();save();closeEditTx();render();alert('تم تعديل الحركة وتحديث الأرصدة.');}
+
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
-document.addEventListener('click',e=>{const item=e.target.closest('[data-report]');if(item)openReport(item.dataset.report);});
+document.addEventListener('click',e=>{const edit=e.target.closest('[data-edit-tx]');if(edit){e.stopPropagation();openEditTx(edit.dataset.editTx);return;}const item=e.target.closest('[data-report]');if(item)openReport(item.dataset.report);});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-report]')){e.preventDefault();openReport(e.target.dataset.report);}});
 function printReportInSeparateWindow(){
  const report=$('accountReport');
@@ -194,7 +210,8 @@ $('addPerson').onclick=()=>{let name=$('personName').value.trim();if(!name)retur
 $('accountType').onchange=()=>render();
 $('date').value=new Date().toISOString().slice(0,10);
 $('saveTx').onclick=()=>{let amt=Number($('amount').value);if(!amt||amt<=0)return alert('أدخل مبلغاً صحيحاً.');let kind=$('accountType').value,account=kind==='person'?$('personSelect').value:kind;if(kind==='person'&&!account)return alert('أضف حساب شخص أولاً.');db.tx.push({id:'t'+Date.now(),account,type:$('txType').value,amount:amt,date:$('date').value||new Date().toISOString().slice(0,10),note:$('note').value.trim(),created:Date.now()});save();$('amount').value='';$('note').value='';render();alert('تم حفظ الحركة.');};
-$('filter').onchange=()=>{$('historyList').innerHTML=[...db.tx].filter(t=>$('filter').value==='all'||($('filter').value==='cash'?true:t.account===$('filter').value)).sort((a,b)=>b.date.localeCompare(a.date)).map(txHTML).join('')||'<div class="empty">لا توجد حركات مطابقة.</div>'};
+$('filter').onchange=renderHistory;
+$('saveEditTx').onclick=saveEditedTx;$('cancelEditTx').onclick=closeEditTx;$('editTxModal').addEventListener('click',e=>{if(e.target===$('editTxModal'))closeEditTx();});
 $('export').onclick=async()=>{
  const filename='نسخة-خزنتي-'+new Date().toISOString().slice(0,10)+'.json';
  const backup={format:'khazenty-backup-v2',db,auth:authConfig};
