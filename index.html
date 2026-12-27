@@ -50,11 +50,37 @@ footer{max-width:720px;margin:12px auto;padding:0 14px;color:var(--muted);font-s
 @media(max-width:390px){nav{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}.report-stats{grid-template-columns:1fr}}
 @page{size:auto;margin:8mm}
 @media print{body{background:#fff;padding:0;color:#000;font-size:10px;line-height:1.15}header,nav,footer,.no-print{display:none!important}.wrap{max-width:none;padding:0}.tab{display:none!important}#accountReport{display:block!important}.card{border:0;box-shadow:none;padding:0;margin:0}#accountReport h2{font-size:14px;margin:0 0 5px}#accountReport #reportPeriod{font-size:9px;margin:2px 0 5px}#accountReport .report-stats{gap:4px}#accountReport .report-stat{padding:4px;border:1px solid #ccc;background:#fff}#accountReport .report-stat small{font-size:9px}#accountReport .report-stat strong{font-size:10px;margin-top:1px}#accountReport h2[style]{margin-top:7px!important;margin-bottom:3px}#accountReport #reportTransactions .tx{padding:2px 0;line-height:1.08;break-inside:avoid;page-break-inside:avoid}#accountReport .report-table{font-size:9px;line-height:1.05;margin-top:3px}#accountReport .report-table th,#accountReport .report-table td{padding:3px 3px;border:1px solid #999}#accountReport .report-table thead{display:table-header-group}#accountReport .report-table tr{break-inside:avoid;page-break-inside:avoid}#accountReport .report-table th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}#accountReport #reportTransactions .txhead{gap:4px}#accountReport #reportTransactions .txhead b{font-size:10px}#accountReport #reportTransactions .txhead strong{font-size:10px}#accountReport #reportTransactions .tx small{font-size:9px;line-height:1.08;margin-top:0}#accountReport #reportTransactions .tx div[style*="margin-top"]{margin-top:0!important;font-size:10px!important;line-height:1.05}}
+
+#loginGate{position:fixed;inset:0;z-index:99999;background:linear-gradient(145deg,#173d32,#267451);display:flex;align-items:center;justify-content:center;padding:20px}
+#loginGate .login-card{background:#fff;width:min(100%,420px);border-radius:20px;padding:24px;box-shadow:0 15px 45px #0003;color:#18231e}
+#loginGate h2{margin:0 0 8px;color:#173d32}#loginGate p{color:#69766f;font-size:14px;line-height:1.7}
+#loginGate label{display:block;margin:14px 0 6px;font-weight:600}#loginGate input{width:100%;padding:13px;border:1px solid #d5dfd8;border-radius:10px;font-size:16px;direction:ltr;text-align:left}
+#loginGate button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:10px;background:#173d32;color:#fff;font-size:16px;font-weight:700}
+#loginError{color:#b43b36!important;min-height:20px}
+
 </style>
 </head>
 <body>
 <header><div class="wrap" style="padding:0"><h1>خزنتي الخاصة</h1><div class="sub">دفتر حساباتك اليومية — بالجنيه المصري</div>
 <div class="summary"><div class="stat"><small>رصيد الخزنة</small><strong id="cashTotal">0.00 ج.م</strong></div><div class="stat"><small>إجمالي الحسابات</small><strong id="peopleCount">0</strong></div></div></div></header>
+<div id="loginGate" aria-modal="true" role="dialog">
+ <div class="login-card">
+  <h2>خزنتي الخاصة</h2>
+  <p id="loginIntro">أدخل بيانات الدخول لفتح البرنامج.</p>
+  <div id="setupFields" class="hidden">
+   <label for="newUsername">اسم المستخدم</label><input id="newUsername" type="text" autocomplete="username" autocapitalize="none">
+   <label for="newPassword">كلمة المرور</label><input id="newPassword" type="password" autocomplete="new-password">
+   <label for="confirmPassword">تأكيد كلمة المرور</label><input id="confirmPassword" type="password" autocomplete="new-password">
+  </div>
+  <div id="loginFields" class="hidden">
+   <label for="loginUsername">اسم المستخدم</label><input id="loginUsername" type="text" autocomplete="username" autocapitalize="none">
+   <label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" autocomplete="current-password">
+  </div>
+  <p id="loginError" aria-live="polite"></p>
+  <button id="loginSubmit" type="button">متابعة</button>
+ </div>
+</div>
+
 <main class="wrap">
 <nav>
 <button class="active" data-tab="dashboard">الرئيسية</button>
@@ -104,8 +130,19 @@ footer{max-width:720px;margin:12px auto;padding:0 14px;color:var(--muted);font-s
 <footer>تنبيه: هذا دفتر حسابات شخصي وليس تطبيقاً بنكياً. لا يحسب الأرصدة القانونية أو يثبت الديون تلقائياً؛ راجع كل حركة واحتفظ بنسخة احتياطية. لا تشارك ملف النسخة الاحتياطية مع غيرك.</footer>
 <script>
 const KEY='my_private_treasury_v1';
+const AUTH_KEY='khazenty_login_v1';
 let db={people:[],tx:[]};
 try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
+let authConfig=null, loginMode='login';
+try{authConfig=JSON.parse(localStorage.getItem(AUTH_KEY))||null}catch(e){}
+const enc=new TextEncoder();
+function bytesToB64(bytes){let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin)}
+function b64ToBytes(value){return Uint8Array.from(atob(value),c=>c.charCodeAt(0))}
+async function passwordHash(password,salt){const key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},key,256);return new Uint8Array(bits)}
+async function makeAuth(username,password){const salt=crypto.getRandomValues(new Uint8Array(16));const hash=await passwordHash(password,salt);return {version:1,username,salt:bytesToB64(salt),hash:bytesToB64(hash),iterations:210000};}
+function showLogin(){const gate=$('loginGate');if(!gate)return;gate.style.display='flex';$('loginError').textContent='';if(authConfig){loginMode='login';$('loginIntro').textContent='أدخل اسم المستخدم وكلمة المرور لفتح البرنامج.';$('loginFields').classList.remove('hidden');$('setupFields').classList.add('hidden');$('loginSubmit').textContent='دخول';}else{loginMode='setup';$('loginIntro').textContent='أنشئ اسم المستخدم وكلمة المرور لأول مرة. احتفظ بهما، وستحتاج إليهما عند نقل النسخة الاحتياطية إلى جهاز آخر.';$('setupFields').classList.remove('hidden');$('loginFields').classList.add('hidden');$('loginSubmit').textContent='حفظ بيانات الدخول';}}
+function hideLogin(){ $('loginGate').style.display='none'; }
+async function submitLogin(){const btn=$('loginSubmit');btn.disabled=true;try{if(loginMode==='setup'){const username=$('newUsername').value.trim(),password=$('newPassword').value,confirm=$('confirmPassword').value;if(!username||username.length<3)throw Error('اسم المستخدم يجب ألا يقل عن 3 أحرف.');if(password.length<6)throw Error('كلمة المرور يجب ألا تقل عن 6 أحرف.');if(password!==confirm)throw Error('كلمتا المرور غير متطابقتين.');authConfig=await makeAuth(username,password);localStorage.setItem(AUTH_KEY,JSON.stringify(authConfig));hideLogin();}else{const username=$('loginUsername').value.trim(),password=$('loginPassword').value;if(!authConfig||username!==authConfig.username)throw Error('اسم المستخدم أو كلمة المرور غير صحيحة.');const hash=await passwordHash(password,b64ToBytes(authConfig.salt));const expected=b64ToBytes(authConfig.hash);let diff=hash.length^expected.length;for(let i=0;i<Math.min(hash.length,expected.length);i++)diff|=hash[i]^expected[i];if(diff)throw Error('اسم المستخدم أو كلمة المرور غير صحيحة.');hideLogin();$('loginPassword').value='';}}catch(e){$('loginError').textContent=e.message||'تعذر إتمام تسجيل الدخول.';}finally{btn.disabled=false;}}
 const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م';
 const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
@@ -154,18 +191,23 @@ $('saveTx').onclick=()=>{let amt=Number($('amount').value);if(!amt||amt<=0)retur
 $('filter').onchange=()=>{$('historyList').innerHTML=[...db.tx].filter(t=>$('filter').value==='all'||($('filter').value==='cash'?true:t.account===$('filter').value)).sort((a,b)=>b.date.localeCompare(a.date)).map(txHTML).join('')||'<div class="empty">لا توجد حركات مطابقة.</div>'};
 $('export').onclick=async()=>{
  const filename='نسخة-خزنتي-'+new Date().toISOString().slice(0,10)+'.json';
- const file=new File([JSON.stringify(db,null,2)],filename,{type:'application/json'});
+ const backup={format:'khazenty-backup-v2',db,auth:authConfig};
+ const backupText=JSON.stringify(backup,null,2);
+ const file=new File([backupText],filename,{type:'application/json'});
  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
   try{await navigator.share({files:[file],title:'نسخة احتياطية من خزنتي',text:'احفظ النسخة الاحتياطية في تطبيق الملفات.'});return;}
   catch(err){if(err&&err.name==='AbortError')return;}
  }
- const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ const blob=new Blob([backupText],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();
  setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},60000);
 };
-$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.people)||!Array.isArray(d.tx))throw Error();if(confirm('سيتم استبدال البيانات الحالية بالنسخة المختارة. هل تريد المتابعة؟')){db=d;save();render();alert('تمت استعادة النسخة.')}}catch(err){alert('ملف النسخة غير صالح.')}e.target.value=''};
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let raw=JSON.parse(await f.text());let d=raw&&raw.format==='khazenty-backup-v2'?raw.db:raw;let importedAuth=raw&&raw.format==='khazenty-backup-v2'?raw.auth:null;if(!Array.isArray(d.people)||!Array.isArray(d.tx))throw Error();if(confirm('سيتم استبدال البيانات الحالية بالنسخة المختارة. هل تريد المتابعة؟')){db=d;save();if(importedAuth&&importedAuth.version===1){authConfig=importedAuth;localStorage.setItem(AUTH_KEY,JSON.stringify(authConfig));}render();alert('تمت استعادة النسخة. أعد فتح البرنامج لتسجيل الدخول ببيانات النسخة المستعادة.');}}catch(err){alert('ملف النسخة غير صالح.')}e.target.value=''};
 $('clear').onclick=()=>{if(confirm('تحذير: سيتم حذف كل الحسابات والحركات من هذا الجهاز. هل أنت متأكد؟')){if(confirm('تأكيد أخير: هل أنشأت نسخة احتياطية؟')){db={people:[],tx:[]};save();render();}}};
 render();
+$('loginSubmit').addEventListener('click',submitLogin);
+['newUsername','newPassword','confirmPassword','loginUsername','loginPassword'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')submitLogin();}));
+showLogin();
 </script>
 <script>if (location.protocol === "https:" || location.hostname === "localhost") { if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); } }</script>
 </body></html>
